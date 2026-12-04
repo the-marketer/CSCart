@@ -202,6 +202,20 @@ function fn_mktr_api_check_access($CSCart = null, $entity = null, $method_name =
         $can_access = true;
     }
 }
+/**
+ * Hook: only the feed's own query (flagged by Product::getPage) is narrowed to feed-eligible products.
+ * Every other product listing passes through untouched.
+ */
+function fn_mktr_get_products($params, $fields, $sortings, &$condition, $join, $sorting, $group_by, $lang_code, $having)
+{
+    // Literal flag, not Product::FEED_QUERY_FLAG: reading the constant would autoload the addon on every listing.
+    if (empty($params['mktr_feed'])) {
+        return;
+    }
+
+    Mktr::i(); // registers the addon autoloader
+    $condition .= \Mktr\Model\Product::feedEligibilitySql();
+}
 function fn_mktr_install()
 {
     Mktr::i();
