@@ -208,11 +208,13 @@ function fn_mktr_api_check_access($CSCart = null, $entity = null, $method_name =
  */
 function fn_mktr_get_products($params, $fields, $sortings, &$condition, $join, $sorting, $group_by, $lang_code, $having)
 {
-    Mktr::i(); // registers the addon autoloader; this hook also runs outside the addon's own routes
-
-    if (!empty($params[\Mktr\Model\Product::FEED_QUERY_FLAG])) {
-        $condition .= \Mktr\Model\Product::feedEligibilitySql();
+    // Literal flag, not Product::FEED_QUERY_FLAG: reading the constant would autoload the addon on every listing.
+    if (empty($params['mktr_feed'])) {
+        return;
     }
+
+    Mktr::i(); // registers the addon autoloader
+    $condition .= \Mktr\Model\Product::feedEligibilitySql();
 }
 function fn_mktr_install()
 {

@@ -149,6 +149,9 @@ class Product extends DataBase
         if ($limit === null) {
             $limit = $i->limit;
         }
+        // An empty/0 limit disables pagination in fn_get_products: every "page" would return the whole
+        // catalog and Feed::run() would never reach an empty page.
+        $limit = max(1, (int) $limit);
 
         if ($num === null) {
             $num = 1;
@@ -179,14 +182,16 @@ class Product extends DataBase
     /*
      * Feed eligibility: a product is exported only if it has a main (detailed) image and a price > 0.
      *
-     * The rule exists in two forms that must be kept in sync:
-     *  - feedEligibilitySql(): applied in SQL, BEFORE pagination, so &page/&limit never yield
-     *    empty pages in the middle of the feed (theMarketer stops importing at the first empty page);
-     *  - isFeedEligible(): the same rule on the fully loaded product, as a safety net for what SQL
-     *    can't see (e.g. a promotion bringing the price to 0).
+     * The rule lives in feedEligibilitySql(): it is applied in SQL, BEFORE pagination, so &page/&limit
+     * never yield empty pages in the middle of the feed (theMarketer stops importing at the first empty page).
      *
      * Price means the base price (USERGROUP_ALL, qty 1). A product with base price 0 is NOT exported,
      * even if it has a list price.
+     *
+     * isFeedEligible() is only a safety net on the fully loaded product and is NOT the same rule:
+     * getPricesNow() falls back to the list/base price when sale_price <= 0, so a promotion bringing
+     * the price to 0 does not exclude the product. In practice it only drops products that
+     * fn_get_product_data() could not load or that have no main image.
      */
     public static function feedEligibilitySql()
     {
